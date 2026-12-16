@@ -25,8 +25,12 @@ public class SecurityConfig {
                     "/",
                     "/login",
                     "/register",
+                    "/signup",
+                    "/verify",
+                    "/welcome",
                     "/offline",
                     "/error",
+                    "/favicon.png",
                     "/public/**",
                     "/oauth2/**",
                     "/login/oauth2/**",
@@ -42,7 +46,7 @@ public class SecurityConfig {
             .oauth2Login(oauth2 -> oauth2
                 .loginPage("/login")
                 .successHandler(oAuth2LoginSuccessHandler)
-                .failureUrl("/login?error=oauth")
+                .failureUrl("/register?error=oauth")
             )
             .logout(logout -> logout
                 .logoutUrl("/logout")

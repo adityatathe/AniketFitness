@@ -65,6 +65,7 @@ window.AnfUI = {
     const shouldIntercept = (link) => {
       if (!link || link.origin !== location.origin) return false;
       if (link.hasAttribute('download') || link.target || link.hasAttribute('data-no-pjax')) return false;
+      if (link.closest('[hx-boost="true"]') || link.hasAttribute('hx-get') || link.hasAttribute('hx-post')) return false;
       const hrefAttr = link.getAttribute('href') || '';
       if (!hrefAttr || hrefAttr.startsWith('#') || hrefAttr.startsWith('javascript:')) return false;
       const url = new URL(link.href);
@@ -358,4 +359,9 @@ window.AnfUI = {
 
 document.addEventListener('DOMContentLoaded', () => {
   window.AnfUI.init();
+});
+
+document.addEventListener('htmx:afterSwap', () => {
+  window.AnfUI.initIcons();
+  window.AnfUI.initAnimations();
 });

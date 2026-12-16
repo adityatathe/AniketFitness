@@ -84,7 +84,7 @@ public class ClientProgressController {
         model.addAttribute("photoCount", assets.findByClientIdAndAssetTypeOrderByCreatedAtDesc(uid, ClientAsset.AssetType.PROGRESS_PHOTO).size());
         model.addAttribute("reportCount", assets.findByClientIdAndAssetTypeOrderByCreatedAtDesc(uid, ClientAsset.AssetType.HEALTH_REPORT).size());
         addWindowAttrs(today, model);
-        return "client/my-progress";
+        return "forward:/index.html";
     }
 
     @PostMapping("/client/my-progress/weight")
@@ -145,7 +145,7 @@ public class ClientProgressController {
         model.addAttribute("measurements", list);
         model.addAttribute("latest", list.isEmpty() ? null : list.get(0));
         addWindowAttrs(LocalDate.now(IST), model);
-        return "client/measurements";
+        return "forward:/index.html";
     }
 
     @PostMapping("/client/measurements")
@@ -200,7 +200,7 @@ public class ClientProgressController {
         model.addAttribute("photos", assets.findByClientIdAndAssetTypeOrderByCreatedAtDesc(uid, ClientAsset.AssetType.PROGRESS_PHOTO));
         model.addAttribute("photoUploadedThisMonth", alreadyUploaded);
         addWindowAttrs(today, model);
-        return "client/progress-photos";
+        return "forward:/index.html";
     }
 
     @PostMapping("/client/progress-photos")
@@ -230,7 +230,7 @@ public class ClientProgressController {
         UUID uid = DashboardController.sessionUserId(request);
         if (uid == null) return "redirect:/login?error=auth";
         model.addAttribute("reports", assets.findByClientIdAndAssetTypeOrderByCreatedAtDesc(uid, ClientAsset.AssetType.HEALTH_REPORT));
-        return "client/health-reports";
+        return "forward:/index.html";
     }
 
     @PostMapping("/client/health-reports")

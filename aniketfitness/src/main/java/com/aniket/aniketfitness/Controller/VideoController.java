@@ -38,50 +38,15 @@ public class VideoController {
     // =====================================================
 
     @GetMapping("/trainer/video-library")
-    public String trainerVideoLibrary(
-            HttpSession session,
-            Model model
-    ) {
-
-        UUID userId = requireStaff(session);
-
-        String role = (String) session.getAttribute("AUTH_ROLE");
-
-        model.addAttribute(
-                "videos",
-                videoService.getTrainerVideos(userId)
-        );
-
-        model.addAttribute(
-                "clients",
-                role.equals("ADMIN")
-                        ? trainerClientRepository.findAllClients()
-                        : trainerClientRepository.findAssignedClients(userId)
-        );
-
-        model.addAttribute(
-                "staffName",
-                session.getAttribute("AUTH_NAME")
-        );
-        model.addAttribute("adminMode", "ADMIN".equals(role));
-        model.addAttribute("pageTitle", "ADMIN".equals(role) ? "Admin Video Library" : "Exercise Video Library");
-        model.addAttribute("pageSubtitle", "ADMIN".equals(role)
-                ? "Post YouTube videos and share them with clients"
-                : "YouTube videos and private 24-hour client sharing");
-
-        return "trainer/video-library";
+    public String trainerVideoLibrary(HttpSession session) {
+        requireStaff(session);
+        return "forward:/index.html";
     }
 
     @GetMapping("/admin/video-library")
-    public String adminVideoLibrary(HttpSession session, Model model) {
-        UUID adminId = requireAdmin(session);
-        model.addAttribute("videos", videoService.getTrainerVideos(adminId));
-        model.addAttribute("clients", trainerClientRepository.findAllClients());
-        model.addAttribute("staffName", session.getAttribute("AUTH_NAME"));
-        model.addAttribute("adminMode", true);
-        model.addAttribute("pageTitle", "Admin Video Library");
-        model.addAttribute("pageSubtitle", "Post YouTube videos and share them with clients");
-        return "trainer/video-library";
+    public String adminVideoLibrary(HttpSession session) {
+        requireAdmin(session);
+        return "forward:/index.html";
     }
 
     // =====================================================
@@ -216,7 +181,7 @@ public class VideoController {
                 videoService.getClientVideos(clientId)
         );
 
-        return "client/shared-videos";
+        return "forward:/index.html";
     }
 
     // =====================================================

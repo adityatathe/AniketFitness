@@ -14,10 +14,10 @@
   --anf-primary: #1C1E21;
   --anf-primary-soft: rgba(28, 30, 33, 0.06);
   --anf-secondary: #2A2D32;
-  --anf-accent: #BA9A5E;
-  --anf-accent-hover: #A4864D;
-  --anf-accent-text: #8C6F38;
-  --anf-accent-soft: rgba(186, 154, 94, 0.14);
+  --anf-accent: #B63830;
+  --anf-accent-hover: #922D27;
+  --anf-accent-text: #922D27;
+  --anf-accent-soft: rgba(182, 56, 48, 0.12);
 
   /* Text */
   --anf-text: #1C1E21;
@@ -77,7 +77,7 @@ html.dark {
   --anf-surface: #1A1B1E;
   --anf-surface-raised: #222428;
   --anf-primary-soft: rgba(244, 241, 234, 0.08);
-  --anf-accent-text: #CBB07A;
+  --anf-accent-text: #E05A50;
   --anf-text: #F2EDE2;
   --anf-text-secondary: #C5BFB0;
   --anf-text-muted: #8E9096;
@@ -720,8 +720,8 @@ html.dark .anf-badge-warning { color: var(--anf-warning); }
 .anf-badge-info { background-color: var(--anf-info-soft); color: var(--anf-info); }
 .anf-badge-info .anf-badge-dot { background-color: var(--anf-info); }
 .anf-badge-neutral { background-color: var(--anf-primary-soft); color: var(--anf-text-secondary); }
-.anf-badge-gold { background-color: var(--anf-accent-soft); color: var(--anf-accent-text); border: 1px solid rgba(186, 154, 94, 0.22); }
-html.dark .anf-badge-gold { color: #CBB07A; border-color: rgba(186, 154, 94, 0.30); }
+.anf-badge-gold { background-color: var(--anf-accent-soft); color: var(--anf-accent-text); border: 1px solid rgba(182, 56, 48, 0.22); }
+html.dark .anf-badge-gold { color: #E05A50; border-color: rgba(224, 90, 80, 0.30); }
 
 /* ==========================================================================
    AVATAR
@@ -1282,4 +1282,29 @@ html.dark .anf-toast {
   ::-webkit-scrollbar-thumb:hover {
     background-color: var(--anf-text-muted);
   }
+}
+
+/* ==========================================================================
+   ALPINE.JS & HTMX HELPERS
+   ========================================================================== */
+[x-cloak] {
+  display: none !important;
+}
+
+.htmx-indicator {
+  display: none;
+}
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+  display: inline-flex;
+}
+.htmx-request .htmx-hide-on-request {
+  display: none;
+}
+
+@keyframes anf-spin {
+  to { transform: rotate(360deg); }
+}
+.anf-spin {
+  animation: anf-spin 0.75s linear infinite;
 }

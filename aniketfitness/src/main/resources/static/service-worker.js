@@ -1,26 +1,16 @@
-const STATIC_CACHE = 'aniketfitness-static-v4';
+const STATIC_CACHE = 'aniketfitness-static-v6';
 const CDN_CACHE = 'aniketfitness-cdn-v1';
 
 const PRECACHE_ASSETS = [
-  '/offline',
   '/manifest.json',
-  '/css/app.css',
-  '/css/trainer.css',
-  '/css/client.css',
-  '/js/theme.js',
-  '/js/ui.js',
-  '/js/client.js',
-  '/js/trainer.js',
-  '/js/analytics.js'
+  '/assets/icons/icon-192.png',
+  '/assets/icons/icon-512.png',
+  '/assets/icons/af-logo.svg'
 ];
 
 const CDN_HOSTS = new Set([
-  'cdn.tailwindcss.com',
-  'cdn.jsdelivr.net',
-  'unpkg.com',
   'fonts.googleapis.com',
-  'fonts.gstatic.com',
-  'images.unsplash.com'
+  'fonts.gstatic.com'
 ]);
 
 self.addEventListener('install', (event) => {
@@ -59,17 +49,22 @@ function staleWhileRevalidate(request, cacheName) {
   );
 }
 
-// Instant static/CDN asset loading via Stale-While-Revalidate;
-// never cache private APIs, auth pages, or dynamic HTML responses.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
 
-  // Never intercept API calls
-  if (url.pathname.startsWith('/api/')) return;
+  // Never intercept private API, auth, or OAuth2 endpoints
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/auth/') ||
+    url.pathname.startsWith('/client/') ||
+    url.pathname.startsWith('/oauth2/') ||
+    url.pathname.startsWith('/login/oauth2/')
+  ) {
+    return;
+  }
 
-  // Trusted CDN scripts, styles & fonts -> Stale-While-Revalidate
   if (url.origin !== self.location.origin) {
     if (CDN_HOSTS.has(url.hostname)) {
       event.respondWith(staleWhileRevalidate(event.request, CDN_CACHE));
@@ -77,23 +72,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets -> Stale-While-Revalidate (instant on mobile)
   if (
-    url.pathname.startsWith('/css/') ||
-    url.pathname.startsWith('/js/') ||
     url.pathname.startsWith('/assets/') ||
-    url.pathname === '/manifest.json' ||
-    url.pathname === '/offline'
+    url.pathname === '/manifest.json'
   ) {
     event.respondWith(staleWhileRevalidate(event.request, STATIC_CACHE));
     return;
   }
 
-  // Page navigations -> Network-First (never cache private HTML), fallback to /offline
+  // App shell navigation: Network-first, falling back to cached '/' if offline
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match('/offline'))
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.ok && url.pathname === '/') {
+            const clone = res.clone();
+            caches.open(STATIC_CACHE).then((c) => c.put('/', clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match('/'))
     );
   }
 });
-

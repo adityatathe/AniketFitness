@@ -5,18 +5,24 @@ import com.aniket.aniketfitness.repository.UserRepository;
 import com.aniket.aniketfitness.Service.OtpEmailService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import java.nio.ByteBuffer;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -33,10 +39,18 @@ public class Authentication {
 
     private final UserRepository users;
     private final OtpEmailService emailService;
+    private final JdbcTemplate jdbc;
 
-    public Authentication(UserRepository users, OtpEmailService emailService) {
+    public Authentication(UserRepository users, OtpEmailService emailService, JdbcTemplate jdbc) {
         this.users = users;
         this.emailService = emailService;
+        this.jdbc = jdbc;
+    }
+
+    @GetMapping("/auth/csrf-token")
+    @ResponseBody
+    public Map<String, String> csrfToken(CsrfToken token) {
+        return Map.of("token", token.getToken());
     }
 
     @PostMapping("/auth/login/send-otp")
@@ -72,7 +86,10 @@ public class Authentication {
     @ResponseBody
     public ResponseEntity<Map<String, String>> sendSignupOtp(
         @RequestParam String displayName, @RequestParam String email,
-        @RequestParam Integer age, HttpServletRequest request
+        @RequestParam Integer age,
+        @RequestParam(required = false) String healthCondition,
+        @RequestParam(required = false) String healthNote,
+        HttpServletRequest request
     ) {
         String normalizedEmail = normalizeEmail(email);
         String name = displayName == null ? "" : displayName.trim();
@@ -84,7 +101,8 @@ public class Authentication {
         if (users.existsByEmailIgnoreCase(normalizedEmail)) {
             return error(HttpStatus.CONFLICT, "An account already uses this email. Please sign in.");
         }
-        PendingSignup signup = new PendingSignup(normalizedEmail, name, age);
+        String medicalNotes = formatMedicalNotes(healthCondition, healthNote);
+        PendingSignup signup = new PendingSignup(normalizedEmail, name, age, medicalNotes);
         return issueOtp(request.getSession(true), normalizedEmail, "SIGNUP", signup);
     }
 
@@ -112,6 +130,17 @@ public class Authentication {
             user.setRole(User.Role.CLIENT);
             user.setIsActive(true);
             user = users.save(user);
+            if (signup.medicalNotes() != null && !signup.medicalNotes().isBlank()) {
+                try {
+                    jdbc.update(
+                        "INSERT INTO client_profile (user_id, medical_notes) VALUES (?, ?) " +
+                        "ON DUPLICATE KEY UPDATE medical_notes = VALUES(medical_notes)",
+                        toBytes(user.getId()), signup.medicalNotes()
+                    );
+                } catch (DataAccessException ignored) {
+                    // Optional client_profile table may not be initialized in lightweight test environments.
+                }
+            }
             return authenticate(request, user);
         } catch (DataIntegrityViolationException ex) {
             return error(HttpStatus.CONFLICT, "An account already uses this email. Please sign in.");
@@ -180,7 +209,11 @@ public class Authentication {
         session.setAttribute("loggedInUserRole", user.getRole().name());
         String target = user.getRole() == User.Role.TRAINER || user.getRole() == User.Role.ADMIN
             ? "/trainer/dashboard" : "/client/dashboard";
-        return ok("Signed in successfully.", target);
+        return ResponseEntity.ok(Map.of(
+            "message", "Signed in successfully.",
+            "redirect", target,
+            "role", user.getRole().name()
+        ));
     }
 
     private static String normalizeEmail(String email) { return email == null ? "" : email.trim().toLowerCase(Locale.ROOT); }
@@ -196,7 +229,23 @@ public class Authentication {
         return ResponseEntity.status(status).body(Map.of("message", message, "redirect", redirect));
     }
 
-    private record PendingSignup(String email, String displayName, Integer age) { }
+    private static String formatMedicalNotes(String healthCondition, String healthNote) {
+        String condition = healthCondition == null ? "" : healthCondition.trim();
+        String note = healthNote == null ? "" : healthNote.trim();
+        if (condition.isEmpty() || "None".equalsIgnoreCase(condition)) {
+            return note.isEmpty() ? "None" : note;
+        }
+        return note.isEmpty() ? condition : condition + ": " + note;
+    }
+
+    private static byte[] toBytes(UUID uuid) {
+        ByteBuffer buf = ByteBuffer.wrap(new byte[16]);
+        buf.putLong(uuid.getMostSignificantBits());
+        buf.putLong(uuid.getLeastSignificantBits());
+        return buf.array();
+    }
+
+    private record PendingSignup(String email, String displayName, Integer age, String medicalNotes) { }
     private record OtpChallenge(String email, String purpose, String codeHash, Instant expiresAt, int attempts, PendingSignup signup) {
         OtpChallenge withAttempts(int count) { return new OtpChallenge(email, purpose, codeHash, expiresAt, count, signup); }
     }

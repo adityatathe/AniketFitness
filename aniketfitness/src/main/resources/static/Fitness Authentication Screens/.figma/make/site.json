@@ -1,0 +1,10 @@
+{
+  "description": "A mobile fitness app that helps users create an account, securely sign in, and access a personalized dashboard to track progress and train smarter.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

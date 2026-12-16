@@ -33,30 +33,10 @@ public class WorkoutSessionController {
     }
 
     @GetMapping("/client/workout-schedule")
-    public String viewWeeklySchedule(HttpServletRequest request, Model model) {
+    public String viewWeeklySchedule(HttpServletRequest request) {
         UUID uid = DashboardController.sessionUserId(request);
         if (uid == null) return "redirect:/login?error=auth";
-
-        List<Map<String, Object>> schedules = Collections.emptyList();
-        try {
-            schedules = jdbc.queryForList(
-                "SELECT BIN_TO_UUID(ws.id) AS schedule_id, " +
-                "COALESCE(wp.title, 'Assigned Workout') AS plan_title, " +
-                "DATE_FORMAT(ws.scheduled_at, '%a, %b %e') AS date_label, " +
-                "TRIM(DATE_FORMAT(ws.scheduled_at, '%l:%i %p')) AS time_label, " +
-                "COALESCE(ws.duration_min, 45) AS duration_min, " +
-                "ws.status, COALESCE(ws.client_note, '') AS client_note, " +
-                "(DATE(ws.scheduled_at) = CURDATE()) AS is_today, " +
-                "(DATE(ws.scheduled_at) > CURDATE()) AS is_future " +
-                "FROM workout_schedule ws LEFT JOIN workout_plan wp ON wp.id = ws.plan_id " +
-                "WHERE ws.client_id = ? AND YEARWEEK(ws.scheduled_at, 1) = YEARWEEK(CURDATE(), 1) " +
-                "ORDER BY ws.scheduled_at",
-                toBytes(uid)
-            );
-        } catch (DataAccessException ignored) { }
-
-        model.addAttribute("schedules", schedules);
-        return "client/workout-schedule";
+        return "forward:/index.html";
     }
 
     @PostMapping("/client/workout-schedule/{id}/update")
@@ -87,62 +67,10 @@ public class WorkoutSessionController {
     }
 
     @GetMapping("/client/workout-session")
-    public String viewWorkoutSession(HttpServletRequest request, Model model) {
+    public String viewWorkoutSession(HttpServletRequest request) {
         UUID uid = DashboardController.sessionUserId(request);
         if (uid == null) return "redirect:/login?error=auth";
-
-        byte[] uidBytes = toBytes(uid);
-        String scheduleId = "";
-        String planIdHex = "";
-        String workoutTitle = "No Workout Assigned Today";
-        int durationMin = 0;
-        List<Map<String, Object>> exercises = Collections.emptyList();
-        boolean alreadySubmitted = false;
-
-        try {
-            List<Map<String, Object>> schedules = jdbc.queryForList(
-                "SELECT BIN_TO_UUID(ws.id) AS schedule_id, BIN_TO_UUID(ws.plan_id) AS plan_id_str, ws.plan_id, ws.duration_min, " +
-                "COALESCE(wp.title, 'Assigned Workout') AS plan_title " +
-                "FROM workout_schedule ws LEFT JOIN workout_plan wp ON wp.id = ws.plan_id " +
-                "WHERE ws.client_id = ? AND DATE(ws.scheduled_at) = CURDATE() ORDER BY ws.scheduled_at LIMIT 1",
-                uidBytes
-            );
-            if (!schedules.isEmpty()) {
-                Map<String, Object> row = schedules.get(0);
-                scheduleId = String.valueOf(row.get("schedule_id"));
-                planIdHex = row.get("plan_id_str") == null ? "" : String.valueOf(row.get("plan_id_str"));
-                workoutTitle = String.valueOf(row.get("plan_title"));
-                if (row.get("duration_min") instanceof Number n) durationMin = n.intValue();
-                byte[] planId = (byte[]) row.get("plan_id");
-                if (planId != null) {
-                    exercises = jdbc.queryForList(
-                        "SELECT BIN_TO_UUID(e.id) AS exercise_id, e.name AS exercise_name, " +
-                        "wpe.target_sets, wpe.target_reps, COALESCE(wpe.target_weight_kg, 0) AS target_weight_kg " +
-                        "FROM workout_plan_exercise wpe JOIN exercise e ON e.id = wpe.exercise_id " +
-                        "WHERE wpe.plan_id = ? ORDER BY wpe.sort_order",
-                        planId
-                    );
-                }
-            }
-
-            Number doneSessions = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM workout_session WHERE client_id = ? AND DATE(started_at) = CURDATE() AND completed_at IS NOT NULL",
-                Number.class, uidBytes
-            );
-            alreadySubmitted = doneSessions != null && doneSessions.intValue() > 0;
-        } catch (DataAccessException ignored) {
-            // Optional workout tables may not be populated yet.
-        }
-
-        CsrfToken csrf = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
-        model.addAttribute("csrfToken", csrf != null ? csrf.getToken() : "");
-        model.addAttribute("scheduleId", scheduleId);
-        model.addAttribute("planId", planIdHex);
-        model.addAttribute("workoutTitle", workoutTitle);
-        model.addAttribute("durationMin", durationMin);
-        model.addAttribute("exercises", exercises);
-        model.addAttribute("alreadySubmitted", alreadySubmitted);
-        return "client/workout-session";
+        return "forward:/index.html";
     }
 
     @PostMapping("/client/workout-session/submit")
