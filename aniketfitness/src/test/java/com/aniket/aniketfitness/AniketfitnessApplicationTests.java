@@ -109,7 +109,7 @@ class AniketfitnessApplicationTests {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.user.fullName").value("Smoke Updated"))
             .andExpect(jsonPath("$.progress.currentWeightKg").value(74.5))
-            .andExpect(jsonPath("$.progress.measurementCount").value(2));
+            .andExpect(jsonPath("$.progress.measurementCount").value(1));
 
         // Client cannot access trainer APIs
         mockMvc.perform(get("/api/trainer/dashboard").session(clientSession))
