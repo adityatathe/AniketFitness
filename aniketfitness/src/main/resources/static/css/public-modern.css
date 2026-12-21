@@ -1,0 +1,358 @@
+/* ==========================================================================
+   ANIKETFITNESS — NEXT-GEN ATHLETIC GYM UI (2026)
+   Obsidian Carbon + Electric Volt Lime (Dark) / Studio Slate (Light)
+   ========================================================================== */
+
+:root {
+  --gym-bg: #F8FAFC;
+  --gym-surface: #FFFFFF;
+  --gym-surface-2: #F1F5F9;
+  --gym-border: #E2E8F0;
+  --gym-text: #0F172A;
+  --gym-muted: #64748B;
+  --gym-volt: #84CC16;
+  --gym-volt-ink: #0B0D0E;
+  --gym-volt-text: #4D7C0F;
+  --gym-volt-soft: rgba(132, 204, 22, 0.14);
+  --gym-glow: rgba(132, 204, 22, 0.16);
+}
+
+html.dark {
+  --gym-bg: #090A0D;
+  --gym-surface: #12141A;
+  --gym-surface-2: #1A1D25;
+  --gym-border: rgba(255, 255, 255, 0.09);
+  --gym-text: #F8FAFC;
+  --gym-muted: #94A3B8;
+  --gym-volt: #C8FF00;
+  --gym-volt-ink: #090A0D;
+  --gym-volt-text: #C8FF00;
+  --gym-volt-soft: rgba(200, 255, 0, 0.12);
+  --gym-glow: rgba(200, 255, 0, 0.14);
+}
+
+.gym-canvas {
+  min-height: 100vh;
+  background-color: var(--gym-bg);
+  color: var(--gym-text);
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% -10%, var(--gym-glow), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 95% 85%, rgba(56, 189, 248, 0.07), transparent 60%);
+  display: flex;
+  flex-direction: column;
+}
+
+.gym-wrap {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+@media (min-width: 640px) {
+  .gym-wrap { padding: 0 32px; }
+}
+
+/* Floating Pill Navbar */
+.gym-nav-outer {
+  position: sticky;
+  top: 14px;
+  z-index: 50;
+  padding: 0 16px;
+}
+
+.gym-nav {
+  max-width: 1140px;
+  margin: 0 auto;
+  height: 62px;
+  padding: 0 18px;
+  border-radius: 18px;
+  background-color: rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--gym-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+html.dark .gym-nav {
+  background-color: rgba(18, 20, 26, 0.82);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+}
+
+/* Buttons */
+.gym-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.875rem;
+  border-radius: 12px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  white-space: nowrap;
+}
+.gym-btn:active { transform: scale(0.98); }
+.gym-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.gym-btn-volt {
+  background-color: var(--gym-volt);
+  color: var(--gym-volt-ink);
+  box-shadow: 0 6px 20px var(--gym-glow);
+}
+.gym-btn-volt:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.gym-btn-ghost {
+  background-color: var(--gym-surface-2);
+  color: var(--gym-text);
+  border-color: var(--gym-border);
+}
+.gym-btn-ghost:hover:not(:disabled) {
+  border-color: var(--gym-volt);
+}
+
+.gym-btn-lg {
+  padding: 13px 24px;
+  font-size: 0.95rem;
+  border-radius: 14px;
+}
+
+.gym-btn-sm {
+  padding: 8px 14px;
+  font-size: 0.8rem;
+  border-radius: 10px;
+}
+
+.gym-icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  background-color: var(--gym-surface-2);
+  border: 1px solid var(--gym-border);
+  color: var(--gym-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Hero Section */
+.gym-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+  align-items: center;
+  padding: 48px 0 56px;
+}
+@media (min-width: 1024px) {
+  .gym-hero {
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 48px;
+    padding: 64px 0 72px;
+  }
+}
+
+.gym-h1 {
+  font-size: clamp(2.5rem, 5.4vw, 4.25rem);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  margin: 0;
+  color: var(--gym-text);
+}
+
+.gym-highlight {
+  color: var(--gym-volt-text);
+}
+html.dark .gym-highlight {
+  color: #C8FF00;
+}
+
+/* Interactive App Widget Card */
+.gym-widget {
+  background-color: var(--gym-surface);
+  border: 1px solid var(--gym-border);
+  border-radius: 24px;
+  padding: 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14);
+}
+html.dark .gym-widget {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.gym-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+  background-color: var(--gym-surface-2);
+  border: 1px solid var(--gym-border);
+}
+
+.gym-seg-btn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: var(--gym-muted);
+  transition: all 150ms ease;
+}
+.gym-seg-btn.active {
+  background-color: var(--gym-volt);
+  color: var(--gym-volt-ink);
+}
+
+.gym-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background-color: var(--gym-surface-2);
+  border: 1px solid var(--gym-border);
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+.gym-set-row.done {
+  border-color: var(--gym-volt);
+  background-color: var(--gym-volt-soft);
+}
+
+/* 3-Column Feature Cards */
+.gym-features {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+@media (min-width: 768px) {
+  .gym-features {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.gym-card {
+  background-color: var(--gym-surface);
+  border: 1px solid var(--gym-border);
+  border-radius: 20px;
+  padding: 24px;
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+.gym-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--gym-volt);
+}
+
+.gym-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: var(--gym-volt-soft);
+  color: var(--gym-volt-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+/* ==========================================================================
+   CENTERED SLEEK AUTH CARD (LOGIN & REGISTER)
+   ========================================================================== */
+.gym-auth-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px 40px;
+}
+
+.gym-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--gym-surface);
+  border: 1px solid var(--gym-border);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.14);
+}
+@media (min-width: 640px) {
+  .gym-auth-card { padding: 36px; }
+}
+html.dark .gym-auth-card {
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.gym-step-pills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.gym-step-pill {
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  background-color: var(--gym-surface-2);
+  color: var(--gym-muted);
+  border: 1px solid var(--gym-border);
+}
+.gym-step-pill.active {
+  background-color: var(--gym-volt-soft);
+  color: var(--gym-volt-text);
+  border-color: var(--gym-volt);
+}
+
+.gym-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--gym-border);
+  background-color: var(--gym-surface-2);
+  color: var(--gym-text);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.gym-input:focus {
+  border-color: var(--gym-volt);
+  box-shadow: 0 0 0 3px var(--gym-volt-soft);
+}
+
+.gym-otp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.gym-otp-box {
+  width: 100%;
+  height: 52px;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border-radius: 12px;
+  border: 1.5px solid var(--gym-border);
+  background-color: var(--gym-surface-2);
+  color: var(--gym-text);
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 100ms ease;
+}
+.gym-otp-box:focus {
+  border-color: var(--gym-volt);
+  box-shadow: 0 0 0 3px var(--gym-volt-soft);
+  transform: translateY(-1px);
+}

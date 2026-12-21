@@ -1,0 +1,11 @@
+{
+  "title": "AniketFitness",
+  "description": "A premium fitness dashboard for AniketFitness members to track workout progress, monitor goals, access training tools, and connect with their coach.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
