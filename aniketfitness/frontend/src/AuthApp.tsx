@@ -191,9 +191,6 @@ function HomeScreen({
       </div>
 
       <section className="auth-sheet auth-sheet--home">
-        <div className="sheet-brand">
-          <BrandLogo showName />
-        </div>
         <h1 className="sheet-title">Let’s Get You Set Up for Strength</h1>
         <p className="sheet-subtitle">
           Thoughtful training plans built around your goals, health, and everyday routine.

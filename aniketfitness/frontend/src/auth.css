@@ -92,40 +92,39 @@
   overflow: hidden;
   position: relative;
   background: var(--white);
-  transition: opacity 0.36s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), clip-path 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-  clip-path: circle(155% at 50% 50%);
+  transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .auth-app .phone-frame.is-exiting {
   opacity: 0;
-  transform: scale(1.03);
-  clip-path: circle(0% at 50% 50%);
+  transform: scale(0.985) translateY(-6px);
 }
 
 .auth-app .screen-stage {
   min-height: 100%;
+  will-change: transform, opacity;
 }
 
 .auth-app .screen-stage--initial {
-  animation: stageInitial 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: stageInitial 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .auth-app .screen-stage--forward {
-  animation: circleRevealForward 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: stageSmoothForward 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .auth-app .screen-stage--back {
-  animation: circleRevealBack 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: stageSmoothBack 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .auth-app .screen-stage--tab {
-  animation: circleRevealTab 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: stageSmoothTab 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes stageInitial {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -133,36 +132,36 @@
   }
 }
 
-@keyframes circleRevealForward {
-  0% {
-    opacity: 0.72;
-    clip-path: circle(0% at 50% 88%);
+@keyframes stageSmoothForward {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
   }
-  100% {
+  to {
     opacity: 1;
-    clip-path: circle(155% at 50% 88%);
+    transform: none;
   }
 }
 
-@keyframes circleRevealBack {
-  0% {
-    opacity: 0.72;
-    clip-path: circle(0% at 14% 8%);
+@keyframes stageSmoothBack {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.992);
   }
-  100% {
+  to {
     opacity: 1;
-    clip-path: circle(155% at 14% 8%);
+    transform: none;
   }
 }
 
-@keyframes circleRevealTab {
-  0% {
-    opacity: 0.78;
-    clip-path: circle(0% at 50% 42%);
+@keyframes stageSmoothTab {
+  from {
+    opacity: 0;
+    transform: scale(0.994);
   }
-  100% {
+  to {
     opacity: 1;
-    clip-path: circle(155% at 50% 42%);
+    transform: none;
   }
 }
 
@@ -1515,6 +1514,14 @@
   margin-bottom: 18px;
 }
 
+.auth-app .brand-link--hero .brand-logo__mark {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-app .brand-link--hero:hover .brand-logo__mark {
+  transform: scale(1.06);
+}
+
 .auth-app .brand-link--hero .brand-logo__name,
 .auth-app .brand-link--hero .brand-logo__name span {
   color: #ffffff;
@@ -1524,6 +1531,38 @@
 .auth-app .brand-link--hero .brand-logo__bar {
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.92);
+}
+
+.auth-app .brand-logo__bar {
+  animation: authLogoBarPulse 3.2s ease-in-out infinite;
+}
+
+.auth-app .brand-logo__bar:last-child {
+  animation-delay: 0.4s;
+}
+
+.auth-app .brand-logo__a {
+  animation: authLogoAGlow 3.2s ease-in-out infinite;
+}
+
+@keyframes authLogoBarPulse {
+  0%, 100% {
+    transform: scaleY(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scaleY(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes authLogoAGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.45));
+  }
 }
 
 .auth-app .auth-hero-banner .icon-button {
