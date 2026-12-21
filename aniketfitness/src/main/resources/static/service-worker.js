@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'aniketfitness-static-v6';
+const STATIC_CACHE = 'aniketfitness-static-v7';
 const CDN_CACHE = 'aniketfitness-cdn-v1';
 
 const PRECACHE_ASSETS = [
@@ -94,4 +94,49 @@ self.addEventListener('fetch', (event) => {
         .catch(() => caches.match('/'))
     );
   }
+});
+
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'AniketFitness',
+    body: 'You have a new fitness update.',
+    url: '/client/dashboard',
+  };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/assets/icons/icon-192.png',
+      badge: '/assets/icons/icon-192.png',
+      vibrate: [180, 80, 180],
+      tag: payload.title,
+      renotify: true,
+      data: { url: payload.url || '/client/dashboard' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/client/dashboard';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if (client.url.includes(self.location.origin) && 'focus' in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) {
+        return clients.openWindow(targetUrl);
+      }
+    })
+  );
 });

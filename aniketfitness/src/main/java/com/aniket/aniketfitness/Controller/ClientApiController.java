@@ -6,6 +6,7 @@ import com.aniket.aniketfitness.Service.FileCompressionService;
 import com.aniket.aniketfitness.Service.MonthlyWindowService;
 import com.aniket.aniketfitness.Service.TrainerQueryService;
 import com.aniket.aniketfitness.Service.VideoService;
+import com.aniket.aniketfitness.Service.WebPushService;
 import com.aniket.aniketfitness.dto.SharedVideoDto;
 import com.aniket.aniketfitness.model.BodyMeasurement;
 import com.aniket.aniketfitness.model.ClientAsset;
@@ -75,6 +76,7 @@ public class ClientApiController {
     private final MonthlyWindowService windowService;
     private final FileCompressionService compressionService;
     private final ClientDashboardQueryService queryService;
+    private final WebPushService webPushService;
     private final JdbcTemplate jdbc;
     private final boolean enforceMonthlyWindow;
 
@@ -87,6 +89,7 @@ public class ClientApiController {
         MonthlyWindowService windowService,
         FileCompressionService compressionService,
         ClientDashboardQueryService queryService,
+        WebPushService webPushService,
         JdbcTemplate jdbc,
         @Value("${app.monthly-window.enforce:true}") boolean enforceMonthlyWindow
     ) {
@@ -98,6 +101,7 @@ public class ClientApiController {
         this.windowService = windowService;
         this.compressionService = compressionService;
         this.queryService = queryService;
+        this.webPushService = webPushService;
         this.jdbc = jdbc;
         this.enforceMonthlyWindow = enforceMonthlyWindow;
     }
@@ -725,6 +729,61 @@ public class ClientApiController {
         } catch (IOException | SecurityException ex) {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    @GetMapping("/push/vapid-key")
+    public ResponseEntity<Map<String, Object>> getVapidKey(HttpServletRequest request) {
+        UUID uid = DashboardController.sessionUserId(request);
+        if (uid == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Please sign in first."));
+        }
+        return ResponseEntity.ok(Map.of(
+            "enabled", webPushService.isConfigured(),
+            "publicKey", webPushService.getPublicKey()
+        ));
+    }
+
+    @PostMapping("/push/subscribe")
+    public ResponseEntity<Map<String, Object>> subscribePush(
+        @RequestBody Map<String, Object> body,
+        HttpServletRequest request
+    ) {
+        UUID uid = DashboardController.sessionUserId(request);
+        if (uid == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Please sign in first."));
+        }
+        if (body == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Subscription payload required."));
+        }
+        String endpoint = body.get("endpoint") != null ? String.valueOf(body.get("endpoint")).trim() : "";
+        Object keysObj = body.get("keys");
+        String p256dh = "";
+        String auth = "";
+        if (keysObj instanceof Map<?, ?> keys) {
+            p256dh = keys.get("p256dh") != null ? String.valueOf(keys.get("p256dh")).trim() : "";
+            auth = keys.get("auth") != null ? String.valueOf(keys.get("auth")).trim() : "";
+        }
+        if (endpoint.isBlank() || p256dh.isBlank() || auth.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Invalid push subscription."));
+        }
+        webPushService.saveSubscription(uid, endpoint, p256dh, auth);
+        return ResponseEntity.ok(Map.of("ok", true, "message", "Push notifications enabled."));
+    }
+
+    @PostMapping("/push/unsubscribe")
+    public ResponseEntity<Map<String, Object>> unsubscribePush(
+        @RequestBody Map<String, Object> body,
+        HttpServletRequest request
+    ) {
+        UUID uid = DashboardController.sessionUserId(request);
+        if (uid == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Please sign in first."));
+        }
+        String endpoint = body != null && body.get("endpoint") != null ? String.valueOf(body.get("endpoint")).trim() : "";
+        if (!endpoint.isBlank()) {
+            webPushService.removeSubscription(uid, endpoint);
+        }
+        return ResponseEntity.ok(Map.of("ok", true));
     }
 
     @PostMapping("/logout")

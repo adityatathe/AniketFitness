@@ -444,6 +444,13 @@ export default function Dashboard({
   const [dueBannerDismissed, setDueBannerDismissed] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const [pushStatus, setPushStatus] = useState<"unsupported" | "default" | "granted" | "denied">(() => {
+    if (typeof window === "undefined" || !("Notification" in window) || !("serviceWorker" in navigator)) {
+      return "unsupported";
+    }
+    return Notification.permission;
+  });
+  const [subscribingPush, setSubscribingPush] = useState(false);
 
   const toastTimerRef = useRef<number | null>(null);
 
@@ -532,6 +539,56 @@ export default function Dashboard({
       announce(err instanceof Error ? err.message : "Failed to submit workout.");
     } finally {
       setSubmittingWorkout(false);
+    }
+  };
+
+  const syncPushSubscription = useCallback(async () => {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return false;
+    const keyRes = await fetch("/api/client/push/vapid-key", { credentials: "same-origin" });
+    if (!keyRes.ok) return false;
+    const keyJson = (await keyRes.json()) as { enabled?: boolean; publicKey?: string };
+    if (!keyJson.enabled || !keyJson.publicKey) return false;
+
+    const reg = await navigator.serviceWorker.register("/service-worker.js");
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const padding = "=".repeat((4 - (keyJson.publicKey.length % 4)) % 4);
+      const base64 = (keyJson.publicKey + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      const appServerKey = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; i++) appServerKey[i] = rawData.charCodeAt(i);
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appServerKey });
+    }
+    await postJson("/api/client/push/subscribe", sub.toJSON());
+    return true;
+  }, []);
+
+  useEffect(() => {
+    if (pushStatus === "granted") {
+      syncPushSubscription().catch(() => {});
+    }
+  }, [pushStatus, syncPushSubscription]);
+
+  const handleEnablePush = async () => {
+    if (pushStatus === "unsupported") {
+      announce("Push notifications are not supported on this browser.");
+      return;
+    }
+    setSubscribingPush(true);
+    try {
+      const perm = await Notification.requestPermission();
+      setPushStatus(perm);
+      if (perm === "granted") {
+        const ok = await syncPushSubscription();
+        announce(ok ? "Push notifications enabled!" : "Push service unavailable.");
+      } else {
+        announce("Notification permission was not granted.");
+      }
+    } catch {
+      announce("Could not enable push notifications.");
+    } finally {
+      setSubscribingPush(false);
     }
   };
 
@@ -1548,6 +1605,32 @@ export default function Dashboard({
             </div>
 
             <div className="settings-card">
+              <button
+                className="setting-row"
+                onClick={handleEnablePush}
+                disabled={subscribingPush || pushStatus === "unsupported"}
+              >
+                <span className="feature-icon">
+                  <Icon name="bell" size={20} />
+                </span>
+                <div>
+                  <strong>
+                    {pushStatus === "granted"
+                      ? "Push Notifications Enabled"
+                      : subscribingPush
+                      ? "Enabling Notifications..."
+                      : "Enable Push Notifications"}
+                  </strong>
+                  <small>
+                    {pushStatus === "granted"
+                      ? "Workout alerts & 8:00 AM membership reminders active"
+                      : pushStatus === "denied"
+                      ? "Blocked in browser settings — allow notifications to enable"
+                      : "Get WhatsApp-style alerts for workouts & membership due dates"}
+                  </small>
+                </div>
+                <Icon name="arrow" size={17} />
+              </button>
               <button className="setting-row" onClick={() => avatarInputRef.current?.click()} disabled={uploadingAvatar}>
                 <span className="feature-icon">
                   <Icon name="image" size={20} />

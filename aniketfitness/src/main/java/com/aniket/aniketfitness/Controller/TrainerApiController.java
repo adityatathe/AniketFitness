@@ -3,6 +3,7 @@ package com.aniket.aniketfitness.Controller;
 import com.aniket.aniketfitness.Service.FileCompressionService;
 import com.aniket.aniketfitness.Service.TrainerQueryService;
 import com.aniket.aniketfitness.Service.VideoService;
+import com.aniket.aniketfitness.Service.WebPushService;
 import com.aniket.aniketfitness.util.FileSecurityUtil;
 import com.aniket.aniketfitness.model.BodyMeasurement;
 import com.aniket.aniketfitness.model.ClientAsset;
@@ -71,6 +72,7 @@ public class TrainerApiController {
     private final VideoService videoService;
     private final TrainerQueryService queryService;
     private final FileCompressionService compressionService;
+    private final WebPushService webPushService;
     private final JdbcTemplate jdbc;
 
     public TrainerApiController(
@@ -81,6 +83,7 @@ public class TrainerApiController {
         VideoService videoService,
         TrainerQueryService queryService,
         FileCompressionService compressionService,
+        WebPushService webPushService,
         JdbcTemplate jdbc
     ) {
         this.users = users;
@@ -90,6 +93,7 @@ public class TrainerApiController {
         this.videoService = videoService;
         this.queryService = queryService;
         this.compressionService = compressionService;
+        this.webPushService = webPushService;
         this.jdbc = jdbc;
     }
 
@@ -755,14 +759,19 @@ public class TrainerApiController {
                 }
 
                 String summaryDate = dateStrings.size() == 1 ? dateStrings.get(0) : (dateStrings.size() + " days");
+                String pushTitle = "New Workout Scheduled";
+                String pushBody = "Coach " + staff.getFullName() + " scheduled a workout for " + summaryDate;
                 jdbc.update(
                     "INSERT INTO app_notification (id, user_id, kind, title, body, target_url) VALUES (?, ?, 'WORKOUT', ?, ?, ?)",
                     toBytes(UUID.randomUUID()),
                     clientBytes,
-                    "New Workout Scheduled",
-                    "Coach " + staff.getFullName() + " scheduled a workout for " + summaryDate,
+                    pushTitle,
+                    pushBody,
                     "/client/workout-schedule"
                 );
+                ByteBuffer bb = ByteBuffer.wrap(clientBytes);
+                UUID clientUuid = new UUID(bb.getLong(), bb.getLong());
+                webPushService.sendToUser(clientUuid, pushTitle, pushBody, "/client/workout-schedule");
             }
             return ResponseEntity.ok(Map.of(
                 "message", "Scheduled " + totalCreated + " workout session" + (totalCreated == 1 ? "" : "s") + "!",
