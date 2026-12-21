@@ -42,27 +42,42 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         String picture = oauthUser.getAttribute("picture");
 
         User user = null;
+        boolean createdNewUser = false;
         if (email != null && !email.isBlank()) {
             try {
-                user = userRepository.findByEmailIgnoreCase(email).orElseGet(() -> {
+                var existing = userRepository.findByEmailIgnoreCase(email);
+                if (existing.isPresent()) {
+                    user = existing.get();
+                } else {
                     User created = new User();
                     created.setEmail(email);
                     created.setFullName((name != null && !name.isBlank()) ? name : email.split("@")[0]);
                     created.setRole(User.Role.CLIENT);
                     created.setIsActive(true);
-                    return userRepository.save(created);
-                });
+                    user = userRepository.save(created);
+                    createdNewUser = true;
+                }
             } catch (DataAccessException ex) {
                 log.warn("Could not persist OAuth user {}: {}", email, ex.getMessage());
             }
         }
 
         if (user == null || user.getId() == null) {
-            response.sendRedirect(request.getContextPath() + "/login?error=oauth");
+            response.sendRedirect(request.getContextPath() + "/register?error=oauth");
+            return;
+        }
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            response.sendRedirect(request.getContextPath() + "/register?error=inactive");
             return;
         }
 
+        boolean needsOnboarding = createdNewUser
+                || (user.getRole() == User.Role.CLIENT
+                && (user.getAge() == null || user.getPhone() == null || user.getPhone().isBlank()));
+
         HttpSession session = request.getSession(true);
+        request.changeSessionId();
+        session = request.getSession(false);
         session.setMaxInactiveInterval(-1);
         session.setAttribute("loggedInUserEmail", user.getEmail());
         session.setAttribute("loggedInUserName", user.getFullName());
@@ -72,13 +87,19 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         session.setAttribute("AUTH_ROLE", user.getRole().name());
         session.setAttribute("loggedInUserId", user.getId());
         session.setAttribute("AUTH_USER_ID", user.getId().toString());
+        session.setAttribute("ONBOARDING_REQUIRED", needsOnboarding);
         if (picture != null) {
             session.setAttribute("loggedInUserPicture", picture);
         }
 
-        String targetUrl = (user != null && (user.getRole() == User.Role.TRAINER || user.getRole() == User.Role.ADMIN))
-                ? "/trainer/dashboard"
-                : "/client/dashboard";
+        String targetUrl;
+        if (needsOnboarding) {
+            targetUrl = "/complete-profile";
+        } else if (user.getRole() == User.Role.TRAINER || user.getRole() == User.Role.ADMIN) {
+            targetUrl = "/trainer/dashboard";
+        } else {
+            targetUrl = "/client/dashboard";
+        }
 
         response.sendRedirect(request.getContextPath() + targetUrl);
     }

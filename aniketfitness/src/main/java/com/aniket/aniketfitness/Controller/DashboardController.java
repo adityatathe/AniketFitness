@@ -73,7 +73,7 @@ public class DashboardController {
 
         populateWorkoutAndProgress(uidBytes, model);
         populateCoach(uidBytes, model);
-        return "client/dashboard";
+        return "forward:/index.html";
     }
 
     @GetMapping("/client/profile")
@@ -111,39 +111,14 @@ public class DashboardController {
             model.addAttribute("lastPaidLabel", membership != null && membership.getLastPaidAt() != null ? FULL_DATE.format(membership.getLastPaidAt()) : "No active payment");
             model.addAttribute("validUntilLabel", "No active plan — activate below to continue");
         }
-        return "client/profile";
+        return "forward:/index.html";
     }
 
     @GetMapping("/client/attendance")
     public String clientAttendance(HttpServletRequest request, Model model) {
         UUID userId = sessionUserId(request);
         if (userId == null) return "redirect:/login?error=auth";
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
-        byte[] uidBytes = toBytes(userId);
-        int attendedDays = 0;
-        boolean attendedToday = false;
-        try {
-            Number monthCount = jdbc.queryForObject(
-                "SELECT COUNT(DISTINCT DATE(started_at)) FROM workout_session " +
-                "WHERE client_id = ? AND YEAR(started_at) = YEAR(CURDATE()) AND MONTH(started_at) = MONTH(CURDATE())",
-                Number.class, uidBytes
-            );
-            attendedDays = monthCount == null ? 0 : monthCount.intValue();
-            Number todayCount = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM workout_session WHERE client_id = ? AND DATE(started_at) = CURDATE()",
-                Number.class, uidBytes
-            );
-            attendedToday = todayCount != null && todayCount.intValue() > 0;
-        } catch (DataAccessException ignored) { }
-
-        int daysElapsed = Math.max(1, today.getDayOfMonth());
-        int pct = (int) Math.min(100, Math.round((attendedDays * 100.0) / daysElapsed));
-        model.addAttribute("monthLabel", DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH).format(today));
-        model.addAttribute("attendedDays", attendedDays);
-        model.addAttribute("daysInMonth", daysElapsed);
-        model.addAttribute("attendancePct", pct);
-        model.addAttribute("attendedToday", attendedToday);
-        return "client/attendance";
+        return "forward:/index.html";
     }
 
     private boolean isMembershipActive(UUID userId, LocalDate today) {

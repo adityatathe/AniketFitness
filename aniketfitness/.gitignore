@@ -34,3 +34,5 @@ build/
 
 ### Local secrets ###
 application-local.properties
+uploads/
+frontend/node_modules/

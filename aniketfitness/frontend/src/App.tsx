@@ -1,0 +1,223 @@
+import { useEffect, useState } from "react";
+import AuthApp from "./AuthApp";
+import CompleteProfileScreen from "./CompleteProfileScreen";
+import Dashboard from "./Dashboard";
+import TrainerDashboard from "./TrainerDashboard";
+import WatchVideoScreen from "./WatchVideoScreen";
+
+const THEME_KEY = "aniketfitness_theme";
+
+export interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+}
+
+function isClientPath(pathname: string): boolean {
+  return pathname === "/dashboard" || pathname.startsWith("/client/");
+}
+
+function isTrainerPath(pathname: string): boolean {
+  return pathname.startsWith("/trainer/") || pathname.startsWith("/admin/");
+}
+
+function isProtectedPath(pathname: string): boolean {
+  return isClientPath(pathname) || isTrainerPath(pathname);
+}
+
+export default function App() {
+  const [dark, setDark] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(THEME_KEY) === "dark";
+    } catch {
+      return false;
+    }
+  });
+
+  const [authenticated, setAuthenticated] = useState(() =>
+    isProtectedPath(window.location.pathname) || window.location.pathname === "/complete-profile"
+  );
+  const [role, setRole] = useState<string>(() =>
+    isTrainerPath(window.location.pathname) ? "TRAINER" : "CLIENT"
+  );
+  const [needsOnboarding, setNeedsOnboarding] = useState(() =>
+    window.location.pathname === "/complete-profile"
+  );
+  const [onboardingInfo, setOnboardingInfo] = useState<{ fullName: string; email: string }>({
+    fullName: "",
+    email: "",
+  });
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+
+  const toggleDark = () => {
+    setDark((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(THEME_KEY, next ? "dark" : "light");
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    document.documentElement.style.backgroundColor = dark ? "#07080a" : "#f3f5f8";
+    document.body.style.backgroundColor = dark ? "#07080a" : "#f3f5f8";
+  }, [dark]);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  const triggerInstall = async (): Promise<boolean> => {
+    if (!installPrompt) return false;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === "accepted") {
+      setInstallPrompt(null);
+      return true;
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/client/session", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : { authenticated: false }))
+      .then((json: {
+        authenticated?: boolean;
+        role?: string;
+        needsOnboarding?: boolean;
+        fullName?: string;
+        email?: string;
+      }) => {
+        if (!active) return;
+        const isAuth = Boolean(json.authenticated);
+        const userRole = (json.role || "CLIENT").toUpperCase();
+        const isStaff = userRole === "TRAINER" || userRole === "ADMIN";
+        const onboarding = Boolean(json.needsOnboarding) && !isStaff;
+        if (isAuth) {
+          setRole(userRole);
+          setNeedsOnboarding(onboarding);
+          if (onboarding) {
+            setOnboardingInfo({ fullName: json.fullName || "", email: json.email || "" });
+            if (window.location.pathname !== "/complete-profile") {
+              window.history.replaceState(null, "", "/complete-profile");
+            }
+          } else if (isStaff && !isTrainerPath(window.location.pathname)) {
+            window.history.replaceState(null, "", "/trainer/dashboard");
+          } else if (!isStaff && !isClientPath(window.location.pathname)) {
+            window.history.replaceState(null, "", "/client/dashboard");
+          }
+        } else if (isProtectedPath(window.location.pathname) || window.location.pathname === "/complete-profile") {
+          setNeedsOnboarding(false);
+          window.history.replaceState(null, "", "/login");
+        }
+        setAuthenticated(isAuth);
+      })
+      .catch(() => {
+        // Keep current route state on transient error
+      })
+      .finally(() => {
+        if (active) setCheckingSession(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const finishAuthentication = (redirect: string, userRole?: string) => {
+    const resolvedRole = (
+      userRole || (isTrainerPath(redirect) ? "TRAINER" : "CLIENT")
+    ).toUpperCase();
+    setRole(resolvedRole);
+    window.history.replaceState(
+      null,
+      "",
+      redirect || (resolvedRole === "CLIENT" ? "/client/dashboard" : "/trainer/dashboard")
+    );
+    setAuthenticated(true);
+  };
+
+  const handleUnauthenticated = () => {
+    window.history.replaceState(null, "", "/login");
+    setAuthenticated(false);
+    setNeedsOnboarding(false);
+    setRole("");
+  };
+
+  if (checkingSession && (isProtectedPath(window.location.pathname) || window.location.pathname === "/complete-profile")) {
+    return (
+      <div className={dark ? "app dark" : "app light"}>
+        <main className="phone-shell dashboard-loading">
+          <div className="loading-spinner" />
+          <p>Checking session...</p>
+        </main>
+      </div>
+    );
+  }
+
+  const isStaff = role === "TRAINER" || role === "ADMIN";
+  const watchMatch = window.location.pathname.match(/^\/client\/watch\/([0-9a-fA-F-]+)$/);
+
+  return authenticated ? (
+    needsOnboarding ? (
+      <div className="route-stage route-stage--onboarding">
+        <CompleteProfileScreen
+          dark={dark}
+          onToggleDark={toggleDark}
+          fullName={onboardingInfo.fullName}
+          email={onboardingInfo.email}
+          onCompleted={(redirect) => {
+            setNeedsOnboarding(false);
+            window.history.replaceState(null, "", redirect || "/client/dashboard");
+          }}
+        />
+      </div>
+    ) : watchMatch ? (
+      <div className="route-stage route-stage--dashboard">
+        <WatchVideoScreen shareId={watchMatch[1]} dark={dark} onToggleDark={toggleDark} />
+      </div>
+    ) : isStaff ? (
+      <div className="route-stage route-stage--dashboard">
+        <TrainerDashboard
+          dark={dark}
+          onToggleDark={toggleDark}
+          onLogout={handleUnauthenticated}
+          canInstall={Boolean(installPrompt)}
+          onInstall={triggerInstall}
+        />
+      </div>
+    ) : (
+      <div className="route-stage route-stage--dashboard">
+        <Dashboard
+          dark={dark}
+          onToggleDark={toggleDark}
+          onLogout={handleUnauthenticated}
+          canInstall={Boolean(installPrompt)}
+          onInstall={triggerInstall}
+        />
+      </div>
+    )
+  ) : (
+    <AuthApp
+      dark={dark}
+      onToggleDark={toggleDark}
+      onAuthenticated={finishAuthentication}
+      canInstall={Boolean(installPrompt)}
+      onInstall={triggerInstall}
+    />
+  );
+}

@@ -13,4 +13,5 @@ public interface ClientAssetRepository extends JpaRepository<ClientAsset, UUID> 
     boolean existsByClientIdAndAssetTypeAndCreatedAtBetween(
         UUID clientId, ClientAsset.AssetType assetType, Instant startInclusive, Instant endExclusive
     );
+    List<ClientAsset> findByAssetTypeAndCreatedAtBefore(ClientAsset.AssetType assetType, Instant cutoff);
 }
